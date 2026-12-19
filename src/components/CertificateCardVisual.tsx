@@ -14,13 +14,14 @@ export function CertificateCardVisual({ cert, large = false }: CertificateCardVi
   // Automatically renders a real uploaded certificate image if provided in portfolioData.ts
   if (cert.imageUrl && !imgFailed) {
     return (
-      <div className="relative h-full w-full overflow-hidden bg-[#12110F]">
+      <div className={`relative h-full w-full overflow-hidden flex items-center justify-center ${large ? 'bg-[#0C0B0A] p-3 sm:p-5' : 'bg-[#11100E] p-1.5'}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={cert.imageUrl}
           alt={cert.title}
+          loading="lazy"
           onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover object-center"
+          className="h-full w-full object-contain object-center rounded-lg"
         />
       </div>
     );

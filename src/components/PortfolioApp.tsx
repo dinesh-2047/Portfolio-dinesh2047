@@ -25,7 +25,9 @@ import {
   GitFork,
   Github,
   Globe,
+  Image as ImageIcon,
   Linkedin,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -34,6 +36,7 @@ import {
   Star,
   Terminal,
   Trophy,
+  X,
 } from 'lucide-react';
 import {
   ACHIEVEMENTS,
@@ -44,6 +47,7 @@ import {
   PROFILE,
   PROJECTS,
   SKILL_GROUPS,
+  type AchievementItem,
   type CertificateItem,
   type CPPlatformKey,
   type ProjectItem,
@@ -204,6 +208,7 @@ const PROJECT_FILTERS = ['All', 'Flagship', 'Internship', 'Platform', 'Tooling']
 const ACH_FILTERS = ['All', 'Competition', 'DSA / CP', 'Open Source'] as const;
 const INITIAL_PROJECTS_COUNT = 8;
 const INITIAL_CERTS_COUNT = 6;
+const INITIAL_ACHIEVEMENTS_COUNT = 6;
 
 function LayeredHeroStage({ children }: { children?: React.ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -349,9 +354,11 @@ export function PortfolioApp() {
   const [projectFilter, setProjectFilter] = useState<(typeof PROJECT_FILTERS)[number]>('All');
   const [showAllProjects, setShowAllProjects] = useState(false);
   const [showAllCerts, setShowAllCerts] = useState(false);
+  const [showAllAchievements, setShowAllAchievements] = useState(false);
   const [achFilter, setAchFilter] = useState<(typeof ACH_FILTERS)[number]>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [selectedCert, setSelectedCert] = useState<CertificateItem | null>(null);
+  const [selectedAchievement, setSelectedAchievement] = useState<AchievementItem | null>(null);
   const [activePlatform, setActivePlatform] = useState<CPPlatformKey>('leetcode');
 
   const [leetcode, setLeetcode] = useState<LeetCodeData>(DEFAULT_LEETCODE);
@@ -369,7 +376,18 @@ export function PortfolioApp() {
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [senderMsg, setSenderMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSent, setFormSent] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedAchievement) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedAchievement(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedAchievement]);
 
   useEffect(() => {
     const current = document.documentElement.getAttribute('data-theme');
@@ -516,6 +534,11 @@ export function PortfolioApp() {
     [achFilter]
   );
 
+  const visibleAchievements = showAllAchievements
+    ? filteredAchievements
+    : filteredAchievements.slice(0, INITIAL_ACHIEVEMENTS_COUNT);
+  const hiddenAchievementsCount = Math.max(0, filteredAchievements.length - INITIAL_ACHIEVEMENTS_COUNT);
+
   const copyValue = async (val: string, key: string) => {
     try {
       await navigator.clipboard.writeText(val);
@@ -526,14 +549,45 @@ export function PortfolioApp() {
     setTimeout(() => setCopied(null), 2000);
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!senderName.trim() || !senderEmail.trim() || !senderMsg.trim()) return;
-    const subject = encodeURIComponent(`Portfolio Inquiry from ${senderName}`);
-    const body = encodeURIComponent(`${senderMsg}\n\n— ${senderName}\n${senderEmail}`);
-    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
-    setFormSent(true);
-    setTimeout(() => setFormSent(false), 4500);
+    if (!senderName.trim() || !senderEmail.trim() || !senderMsg.trim() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setFormError(null);
+    setFormSent(false);
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: 'b7ba5db8-bc49-45f0-9f80-a8f3a660cac5',
+          subject: 'Portfolio Contact Message',
+          name: senderName.trim(),
+          email: senderEmail.trim(),
+          message: senderMsg.trim(),
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setFormSent(true);
+        setSenderName('');
+        setSenderEmail('');
+        setSenderMsg('');
+        setTimeout(() => setFormSent(false), 5000);
+      } else {
+        setFormError(data.message || 'Could not send message. Please try again.');
+      }
+    } catch {
+      setFormError('Network error while sending. Please email dinesh07bhardwaj@gmail.com directly.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const scrollTo = (id: string) => {
@@ -765,7 +819,107 @@ export function PortfolioApp() {
         </section>
 
         {/* Continuous Scroll-Scrubbed Kinetic Display Band */}
-        <ScrollScrubBand text="Selected Engineering Work" direction="left" />
+        <ScrollScrubBand text="Experience & Open Source" direction="left" />
+
+        {/* ═══════════════════════ 02. EXPERIENCE TIMELINE ═══════════════════════ */}
+        <section id="experience" className="relative py-24 sm:py-32 border-t border-[var(--hairline)] bg-[var(--bg-elevated)]/30">
+          <div className="mx-auto max-w-[1380px] px-4 sm:px-8">
+            <div className="gsap-reveal max-w-2xl mb-16">
+              <div className="font-code text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                02 / Career Trajectory
+              </div>
+              <h2 className="mt-4 font-display text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[0.98] text-[var(--ink)]">
+                <SplitText text="Where I've" />{' '}
+                <span className="font-editorial italic font-normal text-[var(--accent)]">
+                  <SplitText text="shipped impact." delay={0.14} />
+                </span>
+              </h2>
+              <RevealRule accent className="mt-6 max-w-[140px]" />
+            </div>
+
+            <div id="experience-list" className="relative pl-7 sm:pl-12">
+              <div className="absolute left-2 sm:left-3 top-2 bottom-2 w-px bg-[var(--hairline)]" />
+              <div className="exp-progress-line origin-top absolute left-2 sm:left-3 top-2 bottom-2 w-[2px] -ml-[0.5px] bg-[var(--accent)]" />
+
+              <div className="space-y-12">
+                {EXPERIENCES.map((exp, idx) => (
+                  <motion.div
+                    key={exp.id}
+                    initial={{ opacity: 0, x: idx % 2 === 0 ? -64 : 64, rotateX: 12 }}
+                    whileInView={{ opacity: 1, x: 0, rotateX: 0 }}
+                    viewport={{ once: false, amount: 0.14 }}
+                    style={{ transformPerspective: 1050 }}
+                    transition={{ duration: 0.85, ease: [0.19, 1, 0.22, 1] }}
+                    className="relative rounded-3xl border border-[var(--hairline)] bg-[var(--bg-card)] p-6 sm:p-9 transition-colors hover:border-[var(--hairline-strong)] will-change-transform"
+                  >
+                    <span
+                      className={`absolute -left-[26px] sm:-left-[42px] top-9 h-3.5 w-3.5 rounded-full border-2 border-[var(--bg)] ${
+                        exp.current ? 'bg-[var(--accent)] shadow-[0_0_0_4px_var(--accent-soft)]' : 'bg-[var(--ink)]'
+                      }`}
+                    />
+
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-[var(--hairline)] pb-6">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-code text-[11px] text-[var(--accent)]">
+                            {exp.index}
+                          </span>
+                          <span className="font-code text-[10px] uppercase tracking-[0.14em] rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-[var(--ink-secondary)]">
+                            {exp.type}
+                          </span>
+                          {exp.current && (
+                            <span className="inline-flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.14em] text-emerald-400">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                              Active
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-3 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
+                          {exp.role}
+                        </h3>
+                        <p className="mt-1 font-editorial italic text-xl text-[var(--ink-secondary)]">
+                          {exp.company}
+                        </p>
+                      </div>
+
+                      <div className="md:text-right shrink-0 font-code text-xs text-[var(--ink-muted)] space-y-1">
+                        <div className="text-[var(--ink)] font-semibold">{exp.period}</div>
+                        <div>{exp.location}</div>
+                      </div>
+                    </div>
+
+                    <p className="mt-5 font-display text-base sm:text-lg font-medium text-[var(--ink)]">
+                      {exp.headline}
+                    </p>
+
+                    <ul className="mt-4 space-y-2.5">
+                      {exp.bullets.map((b) => (
+                        <li key={b} className="flex items-start gap-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                          <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[var(--accent)] shrink-0" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      {exp.tags.map((t) => (
+                        <span
+                          key={t}
+                          className="rounded-full bg-[var(--bg-elevated)] border border-[var(--hairline)] px-3 py-1 font-code text-[10px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Continuous Scroll-Scrubbed Kinetic Display Band */}
+        <ScrollScrubBand text="Selected Engineering Work" direction="right" />
 
         {/* ═══════════════════════ 03. SELECTED PROJECTS (8 + Show More) ═══════════════════════ */}
         <section id="projects" className="relative py-24 sm:py-32 border-t border-[var(--hairline)]">
@@ -773,7 +927,7 @@ export function PortfolioApp() {
             <div className="gsap-reveal flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
               <div>
                 <EyebrowReveal className="font-code text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-                  02 / Selected Engineering Work
+                  03 / Selected Engineering Work
                 </EyebrowReveal>
                 <h2 className="mt-4 font-display text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[0.98] text-[var(--ink)]">
                   <SplitText text="Shipped" />{' '}
@@ -939,103 +1093,6 @@ export function PortfolioApp() {
                 </button>
               </div>
             )}
-          </div>
-        </section>
-
-        {/* ═══════════════════════ 04. EXPERIENCE TIMELINE ═══════════════════════ */}
-        <section id="experience" className="relative py-24 sm:py-32 border-t border-[var(--hairline)] bg-[var(--bg-elevated)]/30">
-          <div className="mx-auto max-w-[1380px] px-4 sm:px-8">
-            <div className="gsap-reveal max-w-2xl mb-16">
-              <div className="font-code text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-                03 / Career Trajectory
-              </div>
-              <h2 className="mt-4 font-display text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[0.98] text-[var(--ink)]">
-                <SplitText text="Where I've" />{' '}
-                <span className="font-editorial italic font-normal text-[var(--accent)]">
-                  <SplitText text="shipped impact." delay={0.14} />
-                </span>
-              </h2>
-              <RevealRule accent className="mt-6 max-w-[140px]" />
-            </div>
-
-            <div id="experience-list" className="relative pl-7 sm:pl-12">
-              <div className="absolute left-2 sm:left-3 top-2 bottom-2 w-px bg-[var(--hairline)]" />
-              <div className="exp-progress-line origin-top absolute left-2 sm:left-3 top-2 bottom-2 w-[2px] -ml-[0.5px] bg-[var(--accent)]" />
-
-              <div className="space-y-12">
-                {EXPERIENCES.map((exp, idx) => (
-                  <motion.div
-                    key={exp.id}
-                    initial={{ opacity: 0, x: idx % 2 === 0 ? -64 : 64, rotateX: 12 }}
-                    whileInView={{ opacity: 1, x: 0, rotateX: 0 }}
-                    viewport={{ once: false, amount: 0.14 }}
-                    style={{ transformPerspective: 1050 }}
-                    transition={{ duration: 0.85, ease: [0.19, 1, 0.22, 1] }}
-                    className="relative rounded-3xl border border-[var(--hairline)] bg-[var(--bg-card)] p-6 sm:p-9 transition-colors hover:border-[var(--hairline-strong)] will-change-transform"
-                  >
-                    <span
-                      className={`absolute -left-[26px] sm:-left-[42px] top-9 h-3.5 w-3.5 rounded-full border-2 border-[var(--bg)] ${
-                        exp.current ? 'bg-[var(--accent)] shadow-[0_0_0_4px_var(--accent-soft)]' : 'bg-[var(--ink)]'
-                      }`}
-                    />
-
-                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-[var(--hairline)] pb-6">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="font-code text-[11px] text-[var(--accent)]">
-                            {exp.index}
-                          </span>
-                          <span className="font-code text-[10px] uppercase tracking-[0.14em] rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-[var(--ink-secondary)]">
-                            {exp.type}
-                          </span>
-                          {exp.current && (
-                            <span className="inline-flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.14em] text-emerald-400">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                              Active
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="mt-3 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
-                          {exp.role}
-                        </h3>
-                        <p className="mt-1 font-editorial italic text-xl text-[var(--ink-secondary)]">
-                          {exp.company}
-                        </p>
-                      </div>
-
-                      <div className="md:text-right shrink-0 font-code text-xs text-[var(--ink-muted)] space-y-1">
-                        <div className="text-[var(--ink)] font-semibold">{exp.period}</div>
-                        <div>{exp.location}</div>
-                      </div>
-                    </div>
-
-                    <p className="mt-5 font-display text-base sm:text-lg font-medium text-[var(--ink)]">
-                      {exp.headline}
-                    </p>
-
-                    <ul className="mt-4 space-y-2.5">
-                      {exp.bullets.map((b) => (
-                        <li key={b} className="flex items-start gap-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                          <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[var(--accent)] shrink-0" />
-                          <span>{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-6 flex flex-wrap gap-2">
-                      {exp.tags.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded-full bg-[var(--bg-elevated)] border border-[var(--hairline)] px-3 py-1 font-code text-[10px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
           </div>
         </section>
 
@@ -1614,7 +1671,10 @@ export function PortfolioApp() {
                   return (
                     <button
                       key={f}
-                      onClick={() => setAchFilter(f)}
+                      onClick={() => {
+                        setAchFilter(f);
+                        setShowAllAchievements(false);
+                      }}
                       className={`relative px-4 py-1.5 rounded-full font-code text-[11px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                         active ? 'text-[#0B0B0A] font-semibold' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                       }`}
@@ -1634,7 +1694,7 @@ export function PortfolioApp() {
             </div>
 
             <div className="border-t border-[var(--hairline-strong)]">
-              {filteredAchievements.map((ach, idx) => (
+              {visibleAchievements.map((ach, idx) => (
                 <motion.div
                   key={ach.index}
                   initial={{ opacity: 0, x: -48 }}
@@ -1654,8 +1714,19 @@ export function PortfolioApp() {
                     </span>
                   </div>
                   <div className="md:col-span-5">
-                    <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
-                      {ach.title}
+                    <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors flex items-center gap-2">
+                      <span>{ach.title}</span>
+                      {ach.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAchievement(ach)}
+                          aria-label={`View photo for ${ach.title}`}
+                          data-cursor="PHOTO"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--accent)] transition-all hover:scale-110 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#0B0B0A] cursor-pointer"
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">{ach.detail}</p>
                   </div>
@@ -1673,6 +1744,25 @@ export function PortfolioApp() {
                 </motion.div>
               ))}
             </div>
+
+            {hiddenAchievementsCount > 0 && (
+              <div className="mt-12 flex justify-center">
+                <button
+                  onClick={() => setShowAllAchievements((v) => !v)}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-card)] px-8 py-3.5 font-code text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)] transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#0B0B0A] cursor-pointer"
+                >
+                  {showAllAchievements ? (
+                    <>
+                      Show Less Honors <ChevronUp className="h-4 w-4" />
+                    </>
+                  ) : (
+                    <>
+                      Show More Honors (+{hiddenAchievementsCount}) <ChevronDown className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </section>
 
@@ -1915,13 +2005,36 @@ export function PortfolioApp() {
                     />
                   </div>
 
+                  {formError && (
+                    <p
+                      role="alert"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 font-code text-xs text-rose-300"
+                    >
+                      {formError}
+                    </p>
+                  )}
+
+                  {formSent && (
+                    <p
+                      role="status"
+                      className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-code text-xs text-emerald-300"
+                    >
+                      Message sent! I&apos;ll get back to you within 24 hours.
+                    </p>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3.5 font-code text-xs font-bold uppercase tracking-[0.16em] text-[#0B0B0A] transition-transform hover:scale-[1.015] cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3.5 font-code text-xs font-bold uppercase tracking-[0.16em] text-[#0B0B0A] transition-transform hover:scale-[1.015] disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    {formSent ? (
+                    {isSubmitting ? (
                       <>
-                        <Check className="h-4 w-4" /> Opening Email Client…
+                        <Loader2 className="h-4 w-4 animate-spin" /> Sending Message…
+                      </>
+                    ) : formSent ? (
+                      <>
+                        <Check className="h-4 w-4" /> Message Sent!
                       </>
                     ) : (
                       <>
@@ -1940,7 +2053,7 @@ export function PortfolioApp() {
       <footer className="border-t border-[var(--hairline)] bg-[var(--bg)] py-10">
         <div className="mx-auto max-w-[1380px] px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 font-code text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
           <div>
-            © {new Date().getFullYear()} <span className="text-[var(--ink)]">Dinesh Bhardwaj</span> · Built with Next.js
+            © {new Date().getFullYear()} <span className="text-[var(--ink)]">Dinesh Bhardwaj</span> · contact@dineshh.tech
           </div>
           <div className="flex items-center gap-5">
             <span className="tabular-nums text-[var(--ink-secondary)]">{istTime}</span>
@@ -1956,6 +2069,58 @@ export function PortfolioApp() {
 
       <ProjectDrawer project={selectedProject} onClose={() => setSelectedProject(null)} />
       <CertificateModal cert={selectedCert} onClose={() => setSelectedCert(null)} />
+
+      {/* Honor / Achievement Photo Lightbox (only opens for rows with imageUrl) */}
+      <AnimatePresence>
+        {selectedAchievement && selectedAchievement.imageUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setSelectedAchievement(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedAchievement.title}
+            className="fixed inset-0 z-[115] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 sm:p-8"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--hairline-strong)] bg-[var(--bg)] shadow-[var(--shadow-lg)]"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--hairline)] px-6 py-4">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                    {selectedAchievement.title}
+                  </h3>
+                  <p className="font-code text-[11px] text-[var(--ink-muted)]">
+                    {selectedAchievement.org} · {selectedAchievement.year}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedAchievement(null)}
+                  aria-label="Close photo preview"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="max-h-[75vh] overflow-hidden bg-black flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selectedAchievement.imageUrl}
+                  alt={selectedAchievement.title}
+                  className="max-h-[75vh] w-auto object-contain"
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

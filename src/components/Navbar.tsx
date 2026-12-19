@@ -12,8 +12,8 @@ interface NavbarProps {
 
 const NAV_ITEMS = [
   { id: 'about', label: 'About' },
-  { id: 'projects', label: 'Work' },
   { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Work' },
   { id: 'cp', label: 'CP Arena' },
   { id: 'achievements', label: 'Honors' },
   { id: 'certificates', label: 'Certs' },
@@ -89,7 +89,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
                   dinesh<span className="text-[var(--accent)]">.</span>2047
                 </span>
                 <span className="font-code text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] mt-0.5 hidden sm:block">
-                  SWE · CP Knight
+                  SOFTWARE ENGINEER
                 </span>
               </span>
             </button>
