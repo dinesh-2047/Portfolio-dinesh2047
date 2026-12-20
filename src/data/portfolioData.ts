@@ -84,7 +84,7 @@ export const PROFILE = {
   location: 'Himachal Pradesh / Punjab, IN',
   email: 'dinesh07bhardwaj@gmail.com',
   phone: '+91 6230900210',
-  website: 'https://dineshh.me',
+  website: 'https://dineshh.tech',
   resumeUrl: '/resume.pdf',
   github: 'https://github.com/dinesh-2047',
   linkedin: 'https://www.linkedin.com/in/dinesh-bhardwaj2047',

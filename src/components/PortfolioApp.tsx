@@ -1931,7 +1931,7 @@ export function PortfolioApp() {
                     { label: 'GitHub', href: PROFILE.github, icon: Github },
                     { label: 'LinkedIn', href: PROFILE.linkedin, icon: Linkedin },
                     { label: 'LeetCode', href: PROFILE.leetcode, icon: Terminal },
-                    { label: 'dineshh.me', href: PROFILE.website, icon: Globe },
+                    { label: 'dineshh.tech', href: PROFILE.website, icon: Globe },
                   ].map(({ label, href, icon: Icon }) => (
                     <a
                       key={label}
